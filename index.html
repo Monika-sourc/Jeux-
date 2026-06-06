@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gold Rush Pro 🪙</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #FFD700;
+    --bg: #0f0c29;
+    --card: rgba(255,255,255,0.1);
+  }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: white;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    padding: 35px 30px;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 10px;
+    background: linear-gradient(45deg, #FFD700, #FFA500);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { text-align: center; opacity: 0.8; margin-bottom: 30px; }
+  input {
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    color: white;
+    font-size: 1rem;
+    font-family: 'Poppins';
+  }
+  input::placeholder { color: rgba(255,255,255,0.5); }
+  input:focus { outline: none; border-color: var(--primary); }
+  .btn {
+    width: 100%;
+    padding: 16px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(45deg, #FFD700, #FFA500);
+    color: #0f0c29;
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(255,215,0,0.3); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #game, #menu { display: none; }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+  .game-area {
+    position: relative;
+    height: 60vh;
+    background: rgba(0,0,0,0.2);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .coin {
+    position: absolute;
+    font-size: 45px;
+    cursor: pointer;
+    animation: float 3s ease-in-out infinite;
+    user-select: none;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotateY(0deg); }
+    50% { transform: translateY(-20px) rotateY(180deg); }
+  }
+  .particle {
+    position: absolute;
+    font-size: 20px;
+    pointer-events: none;
+    animation: pop 0.6s ease-out forwards;
+  }
+  @keyframes pop {
+    to { transform: translateY(-50px) scale(0); opacity: 0; }
+  }
+  .modal {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.9);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  .msg { margin: 10px 0; padding: 10px; border-radius: 8px; font-size: 0.9rem; }
+  .error { background: rgba(255,0,0,0.2); }
+  .success { background: rgba(0,255,0,0.2); }
+  .firebase-note {
+    font-size: 0.75rem;
+    opacity: 0.6;
+    margin-top: 15px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ECRAN INSCRIPTION -->
+<div class="container" id="auth">
+  <div class="card">
+    <h1>🪙 GOLD RUSH PRO</h1>
+    <p class="subtitle">Connecte-toi pour jouer et gagner</p>
+    <input type="text" id="pseudo" placeholder="Pseudo de joueur">
+    <input type="email" id="email" placeholder="Email Gmail">
+    <input type="password" id="password" placeholder="Mot de passe">
+    <div id="authMsg"></div>
+    <button class="btn" id="signupBtn" onclick="signUp()">CRÉER MON COMPTE</button>
+    <button class="btn" style="background:rgba(255,255,255,0.1);color:white;" onclick="showLogin()">J'AI DÉJÀ UN COMPTE</button>
+    <p class="firebase-note">🔥 Prêt pour Firebase Authentication</p>
+  </div>
+</div>
+
+<!-- ECRAN MENU -->
+<div class="container" id="menu">
+  <div class="card">
+    <h1>Salut <span id="playerName"></span> ! 👋</h1>
+    <p class="subtitle">Niveau <span id="playerLevel">1</span> | Meilleur score : <span id="bestScore">0</span> 🪙</p>
+    <button class="btn" onclick="startGame()">▶ JOUER NIVEAU <span id="nextLevel">1</span></button>
+    <button class="btn" style="background:rgba(255,255,255,0.1);color:white;" onclick="logout()">DÉCONNEXION</button>
+  </div>
+</div>
+
+<!-- ECRAN JEU -->
+<div class="container" id="game">
+  <div class="hud">
+    <div>🪙 <span id="score">0</span>/<span id="target">10</span></div>
+    <div>⏱️ <span id="timer">30</span>s</div>
+    <div>⭐ Niveau <span id="level">1</span></div>
+  </div>
+  <div class="game-area" id="gameArea"></div>
+</div>
+
+<!-- MODAL VICTOIRE -->
+<div class="modal" id="winModal">
+  <div class="card">
+    <h1>🎉 VICTOIRE ! 🎉</h1>
+    <p style="font-size:1.2rem;margin:20px 0;">Tu as ramassé <span id="winScore"></span> pièces !</p>
+    <button class="btn" onclick="nextLevel()">NIVEAU SUIVANT</button>
+    <button class="btn" style="background:rgba(255,255,255,0.1);color:white;" onclick="backToMenu()">MENU</button>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG FIREBASE - À REMPLACER PLUS TARD =====
+const FIREBASE_CONFIG = {
+  // Tu mettras ta config Firebase ici
+  ready: false
+};
+
+// ===== JEU - VERSION LOCALE POUR TEST =====
+let player = { email: '', pseudo: '', level: 1, bestScore: 0 };
+let game = { score: 0, time: 30, running: false, target: 10 };
+let intervals = [];
+
+// Charge joueur si existe
+if (localStorage.getItem('grPlayer')) {
+  player = JSON.parse(localStorage.getItem('grPlayer'));
+  showMenu();
+}
+
+function signUp() {
+  const pseudo = document.getElementById('pseudo').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const pass = document.getElementById('password').value;
+  const msg = document.getElementById('authMsg');
+  
+  if (!pseudo || !email || !pass) {
+    msg.innerHTML = '<div class="msg error">Remplis tous les champs</div>';
+    return;
+  }
+  if (pass.length < 6) {
+    msg.innerHTML = '<div class="msg error">Mot de passe : 6 caractères min</div>';
+    return;
+  }
+  
+  // VERSION LOCALE : vérifie email unique
+  const users = JSON.parse(localStorage.getItem('grUsers') || '[]');
+  if (users.includes(email)) {
+    msg.innerHTML = '<div class="msg error">Cet email est déjà utilisé 😘</div>';
+    return;
+  }
+  
+  // SIMULATION ENVOI EMAIL
+  msg.innerHTML = '<div class="msg success">Code envoyé à ' + email + ' !</div>';
+  const code = Math.floor(100000 + Math.random() * 900000);
+  alert(`[SIMULATION] Code Firebase pour ${email} : ${code}\n\nAvec le vrai Firebase, ce code arrive par Gmail.`);
+  
+  const userCode = prompt('Entre le code reçu :');
+  if (userCode == code) {
+    users.push(email);
+    localStorage.setItem('grUsers', JSON.stringify(users));
+    player = { email, pseudo, level: 1, bestScore: 0 };
+    localStorage.setItem('grPlayer', JSON.stringify(player));
+    showMenu();
+  } else {
+    msg.innerHTML = '<div class="msg error">Code incorrect</div>';
+  }
+}
+
+function showLogin() {
+  alert('Version Firebase : le login sera automatique avec email + mot de passe');
+}
+
+function showMenu() {
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  document.getElementById('player
